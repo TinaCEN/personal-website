@@ -1,4 +1,4 @@
-import { about, contents, en, filters, intro, profile, projects, ui } from "./data.js?v=42";
+import { about, contents, en, filters, intro, profile, projects, ui } from "./data.js?v=50";
 import { signPaths } from "./signature-draw.js?v=1";
 
 const root = document.getElementById("root");
@@ -19,6 +19,7 @@ let unlockedSlug = "";
 let talkTimer = 0;
 let phraseTimer = 0;
 let talkRaf = 0;
+let talkAlignObserver = null;
 let tocRaf = 0;
 let tocFlash = 0;
 let phraseIndex = 0;
@@ -80,6 +81,45 @@ function aboutCopy() {
   return isEn() ? en.about : about;
 }
 
+const ABOUT_MARKS = [
+  "视觉传达背景×交互体验设计",
+  "交互设计硕士（QS50）",
+  "普通话、粤语和英语",
+  "阿里巴巴淘宝闪购",
+  "APPLE「好点子」",
+  "腾讯微信支付",
+  "国民品牌欧诗漫",
+  "香港理工大学",
+  "中国美术学院",
+  "香港科学院",
+  "亿级产品",
+  "中美",
+];
+
+function markAbout(text) {
+  const ranges = [];
+  ABOUT_MARKS.forEach((phrase) => {
+    let from = 0;
+    while (from < text.length) {
+      const at = text.indexOf(phrase, from);
+      if (at < 0) break;
+      const end = at + phrase.length;
+      if (!ranges.some((range) => at < range.end && end > range.start)) ranges.push({ start: at, end });
+      from = end;
+    }
+  });
+  ranges.sort((a, b) => a.start - b.start);
+  let html = "";
+  let cursor = 0;
+  ranges.forEach((range) => {
+    html += escapeHtml(text.slice(cursor, range.start));
+    html += `<span class="about-mark" style="--d:${markAbout.n * 50}ms">${escapeHtml(text.slice(range.start, range.end))}</span>`;
+    markAbout.n += 1;
+    cursor = range.end;
+  });
+  return html + escapeHtml(text.slice(cursor));
+}
+
 function introCopy() {
   return isEn() ? en.intro : intro;
 }
@@ -120,17 +160,16 @@ function reveal(html, delay, extraClass = "") {
 function footerMarkup() {
   return `
     <footer class="footer" id="contact">
-      ${reveal("Let’s kick off", 0, "footer-kicker")}
+      ${reveal("Let’s talk ☕️ ☕️ ☕️", 0, "footer-kicker")}
       <a class="footer-mail" href="mailto:${profile.email}">${reveal(profile.email, 70)}</a>
       <div class="footer-row">
         <div>
           ${reveal(profile.nameEn, 140)}
           ${reveal(profile.role, 180)}
-          ${reveal(profile.location, 220)}
         </div>
         <div>
           ${reveal(`<a href="tel:${profile.phone.replaceAll(" ", "")}">${profile.phone}</a>`, 180)}
-          ${reveal(`${t().wechat} ${profile.wechat}`, 220)}
+          ${reveal(`Wechat：${profile.wechat}`, 220)}
         </div>
         <div>
           ${reveal(
@@ -179,7 +218,7 @@ function footerMarkup() {
           )}
         </div>
       </div>
-      <p class="footer-giant">${reveal(profile.nameEn, 360)}</p>
+      <p class="footer-giant">${reveal(`<canvas class="tech-text" data-text="Cen Sitian" role="img" aria-label="Cen Sitian"></canvas>`, 360)}</p>
     </footer>
   `;
 }
@@ -187,10 +226,10 @@ function footerMarkup() {
 function arcsMarkup(side) {
   return `
     <svg class="talk-arcs talk-arcs--${side}" viewBox="0 0 140 220" aria-hidden="true">
-      <path d="M118 18 A 92 92 0 0 0 118 202" />
-      <path d="M102 38 A 70 70 0 0 0 102 182" />
-      <path d="M86 56 A 50 50 0 0 0 86 164" />
-      <path d="M72 74 A 32 32 0 0 0 72 146" />
+      <path d="M104 20 A 90 90 0 0 0 104 200" />
+      <path d="M98 40 A 70 70 0 0 0 98 180" />
+      <path d="M92 58 A 52 52 0 0 0 92 162" />
+      <path d="M88 76 A 34 34 0 0 0 88 144" />
     </svg>
   `;
 }
@@ -223,7 +262,7 @@ function markNames(text, names) {
 }
 
 function signatureMarkup() {
-  const pen = signPaths.map((d) => `<path d="${d}" />`).join("");
+  const pen = signPaths.map((d) => `<path pathLength="1" d="${d}" />`).join("");
   return `
     <svg class="polaroid-sign" viewBox="0 0 781 168" role="img" aria-label="${escapeHtml(intro.caption)}">
       <defs>
@@ -271,7 +310,7 @@ function homeMarkup() {
             ).join("")}
           </p>
         </div>
-        <a class="talk-start" href="mailto:${profile.email}">
+        <a class="talk-start" href="#/about">
           <span>START</span>
           <i aria-hidden="true">+</i>
         </a>
@@ -352,12 +391,12 @@ function homeMarkup() {
           </h2>
         </div>
         <p class="about-lead">${story.lead}</p>
-        <div class="about-grid">${story.body
+        <div class="about-grid">${(markAbout.n = 0, story.body
           .map(
             (col) =>
-              `<div>${col.map((p) => `<p>${p}</p>`).join("")}</div>`
+              `<div>${col.map((p) => `<p>${isEn() ? p : markAbout(p)}</p>`).join("")}</div>`
           )
-          .join("")}</div>
+          .join(""))}</div>
         <div class="about-cols">
           <div>
             <h3>Education</h3>
@@ -561,6 +600,47 @@ function bindTalk() {
   paint(TALK_PHRASES[0], false);
   talkTimer = window.setTimeout(tick, 1100);
 
+  const word = core.querySelector(".talk-word");
+  const arcs = [...section.querySelectorAll(".talk-arcs")];
+  const alignArcs = () => {
+    if (!word || !arcs.length) return;
+    const sectionBox = section.getBoundingClientRect();
+    const wordBox = word.getBoundingClientRect();
+    const mid = wordBox.top - sectionBox.top + wordBox.height / 2;
+    arcs.forEach((arc) => {
+      arc.style.top = `${mid}px`;
+    });
+  };
+  alignArcs();
+  document.fonts?.ready?.then(alignArcs);
+  talkAlignObserver?.disconnect();
+  talkAlignObserver = new ResizeObserver(alignArcs);
+  talkAlignObserver.observe(section);
+  talkAlignObserver.observe(word);
+
+  const arcLayers = [
+    { start: 0.58, opacity: 0.28, width: 2.4 },
+    { start: 0.16, opacity: 0.62, width: 2.8 },
+    { start: 0, opacity: 1, width: 3.4, rest: 0.92, restWidth: 2.8 },
+    { start: 0.34, opacity: 0.42, width: 2.4 },
+  ];
+  const smooth = (edge0, edge1, value) => {
+    const span = edge1 - edge0 || 1;
+    const t = Math.min(1, Math.max(0, (value - edge0) / span));
+    return t * t * (3 - 2 * t);
+  };
+  const paintArcs = (svg, strength) => {
+    svg.querySelectorAll("path").forEach((path, index) => {
+      const layer = arcLayers[index];
+      const amount = smooth(layer.start, Math.min(0.98, layer.start + 0.5), strength);
+      const rest = layer.rest || 0;
+      const restWidth = layer.restWidth || layer.width;
+      path.style.opacity = String(rest + (layer.opacity - rest) * amount);
+      path.style.strokeWidth = String(restWidth + (layer.width - restWidth) * amount);
+    });
+  };
+  const arcReduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   let inside = false;
   let mx = 0;
   let my = 0;
@@ -568,6 +648,10 @@ function bindTalk() {
   let py = 0;
   let wx = 0;
   let txWord = 0;
+  let leftTarget = 0;
+  let rightTarget = 0;
+  let leftMix = 0;
+  let rightMix = 0;
   section.addEventListener("mousemove", (e) => {
     inside = true;
     const box = section.getBoundingClientRect();
@@ -576,14 +660,25 @@ function bindTalk() {
     mx = e.clientX - (box.left + box.width * 0.62);
     my = e.clientY - (box.top + box.height * 0.58);
     txWord = (x - 0.5) * 28;
-    const nearCore = x > 0.26 && x < 0.74 && y > 0.22 && y < 0.78;
-    section.classList.toggle("is-arc-left", nearCore || x < 0.3);
-    section.classList.toggle("is-arc-right", nearCore || x > 0.7);
+    const core =
+      smooth(0.2, 0.4, x) * smooth(0.8, 0.6, x) * smooth(0.08, 0.28, y) * smooth(0.92, 0.72, y);
+    leftTarget = Math.max(smooth(0.64, 0.2, x), core);
+    rightTarget = Math.max(smooth(0.36, 0.8, x), core);
   });
   section.addEventListener("mouseleave", () => {
     inside = false;
     txWord = 0;
-    section.classList.remove("is-arc-left", "is-arc-right");
+    leftTarget = 0;
+    rightTarget = 0;
+  });
+  section.addEventListener("click", (event) => {
+    if (event.target.closest("a, button")) return;
+    if (location.hash === "#/about") {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("about")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+      return;
+    }
+    location.hash = "#/about";
   });
   const magnet = () => {
     const tx = inside ? mx : 0;
@@ -593,6 +688,12 @@ function bindTalk() {
     wx += (txWord - wx) * 0.08;
     pill.style.transform = `translate(${px}px, ${py}px)`;
     core.style.transform = `translateX(${wx}px)`;
+    if (!arcReduce) {
+      leftMix += (leftTarget - leftMix) * 0.055;
+      rightMix += (rightTarget - rightMix) * 0.055;
+      if (arcs[0]) paintArcs(arcs[0], leftMix);
+      if (arcs[1]) paintArcs(arcs[1], rightMix);
+    }
     talkRaf = requestAnimationFrame(magnet);
   };
   talkRaf = requestAnimationFrame(magnet);
@@ -678,7 +779,9 @@ function bindToc() {
 let polaroidBound = false;
 
 function playSignature(card) {
+  if (card.classList.contains("is-signing")) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.matchMedia("(hover: none)").matches) return;
   const svg = card.querySelector(".polaroid-sign");
   const paths = [...(svg?.querySelectorAll(".sign-pen path") || [])];
   if (!svg || !paths.length) return;
@@ -696,24 +799,528 @@ function playSignature(card) {
     meta.forEach((item) => {
       const dur = Math.max(180, Math.min(1280, item.len * 0.92));
       const delay = ((item.x - minX) / span) * 980;
-      item.path.dataset.len = String(item.len);
-      item.path.dataset.dur = `${Math.round(dur)}ms`;
-      item.path.dataset.delay = `${Math.round(delay)}ms`;
+      item.path.style.setProperty("--dur", `${Math.round(dur)}ms`);
+      item.path.style.setProperty("--delay", `${Math.round(delay)}ms`);
     });
     svg.dataset.measured = "1";
   }
 
-  card.classList.remove("is-signing");
-  paths.forEach((path) => {
-    const len = `${path.dataset.len}px`;
-    path.style.strokeDasharray = len;
-    path.style.strokeDashoffset = len;
-    path.style.setProperty("--len", len);
-    path.style.setProperty("--dur", path.dataset.dur);
-    path.style.setProperty("--delay", path.dataset.delay);
-  });
-  void card.offsetWidth;
   card.classList.add("is-signing");
+}
+
+function bindTechText() {
+  const canvas = document.querySelector(".footer-giant .tech-text");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const host = canvas.closest(".footer-giant");
+  const text = canvas.dataset.text || "CEN SITIAN";
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let dpr = 1;
+  let glyphs = [];
+  let cssW = 1;
+  let cssH = 1;
+  let pointer = { x: -9999, y: -9999, on: false };
+  let frame = { x: 0, y: 0, w: 0, h: 0, a: 0, label: "", size: "" };
+  let drag = -1;
+  let grab = { x: 0, y: 0 };
+  let moved = false;
+  let raf = 0;
+  let running = false;
+  const reach = 150;
+
+  const fontOf = (size) => {
+    const cs = getComputedStyle(host);
+    return `${cs.fontWeight || 600} ${size}px ${cs.fontFamily}`;
+  };
+
+  const applyFont = (c, size) => {
+    c.font = fontOf(size);
+    c.letterSpacing = `${-0.05 * size}px`;
+    c.textAlign = "left";
+    c.textBaseline = "alphabetic";
+  };
+
+  const sprite = (char, x, baseline, size, stroke) => {
+    const probe = ctx;
+    applyFont(probe, size);
+    const own = probe.measureText(char);
+    const pad = 10;
+    const left = x - (own.actualBoundingBoxLeft || 0) - pad;
+    const top = baseline - (own.actualBoundingBoxAscent || size) - pad;
+    const w = (own.actualBoundingBoxLeft || 0) + (own.actualBoundingBoxRight || own.width) + pad * 2;
+    const h = (own.actualBoundingBoxAscent || size) + (own.actualBoundingBoxDescent || size * 0.2) + pad * 2;
+    const image = document.createElement("canvas");
+    image.width = Math.max(1, Math.ceil(w * dpr));
+    image.height = Math.max(1, Math.ceil(h * dpr));
+    const c = image.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, -left * dpr, -top * dpr);
+    applyFont(c, size);
+    if (stroke) {
+      c.lineJoin = "round";
+      c.lineCap = "butt";
+      c.lineWidth = 3.2;
+      c.strokeStyle = "#fff";
+      c.setLineDash([5, 3.5]);
+      c.strokeText(char, x, baseline);
+      c.setLineDash([]);
+      c.globalCompositeOperation = "destination-out";
+      c.fillStyle = "#000";
+      c.fillText(char, x, baseline);
+      c.globalCompositeOperation = "source-over";
+      const pixels = c.getImageData(0, 0, image.width, image.height);
+      const data = pixels.data;
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = 255;
+        data[i + 1] = 255;
+        data[i + 2] = 255;
+        data[i + 3] = data[i + 3] > 48 ? 255 : 0;
+      }
+      c.putImageData(pixels, 0, 0);
+    } else {
+      c.fillStyle = "#fff";
+      c.fillText(char, x, baseline);
+    }
+    return { image, left, top };
+  };
+
+  const layout = () => {
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cssW = Math.max(1, rect.width || host.clientWidth);
+    const footer = host.closest(".footer");
+    const gutter = footer ? parseFloat(getComputedStyle(footer).paddingLeft) || 0 : 0;
+    const edge = Math.max(8, 92 - gutter);
+    const probeSize = 100;
+    applyFont(ctx, probeSize);
+    const probe = ctx.measureText(text);
+    const probeInk = (probe.actualBoundingBoxLeft || 0) + (probe.actualBoundingBoxRight || probe.width);
+    const avail = Math.max(1, cssW - gutter - edge);
+    const drawSize = (probeSize * avail) / Math.max(probeInk, 1);
+    applyFont(ctx, drawSize);
+    const full = ctx.measureText(text);
+    const ascent = full.actualBoundingBoxAscent || drawSize * 0.78;
+    const descent = full.actualBoundingBoxDescent || drawSize * 0.18;
+    const head = 40;
+    const foot = 24;
+    cssH = head + ascent + descent + foot;
+    canvas.style.height = `${cssH}px`;
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    const shift = (full.actualBoundingBoxLeft || 0) + gutter;
+    const baseline = head + ascent;
+    const prev = glyphs;
+    glyphs = [];
+    let prefix = "";
+    for (const char of text) {
+      prefix += char;
+      if (!char.trim()) continue;
+      const own = ctx.measureText(char);
+      const gx = ctx.measureText(prefix).width - own.width + shift;
+      const box = {
+        x1: gx - (own.actualBoundingBoxLeft || 0),
+        y1: baseline - (own.actualBoundingBoxAscent || drawSize * 0.72),
+        x2: gx + (own.actualBoundingBoxRight || own.width),
+        y2: baseline + (own.actualBoundingBoxDescent || 0),
+      };
+      const kept = prev.find((item) => item.char === char && Math.abs(item.x - gx) < 2);
+      glyphs.push({
+        char,
+        x: gx,
+        box,
+        offset: kept ? kept.offset : { x: 0, y: 0 },
+        velocity: kept ? kept.velocity : { x: 0, y: 0 },
+        outline: kept ? kept.outline : 0,
+        fill: sprite(char, gx, baseline, drawSize, false),
+        dash: sprite(char, gx, baseline, drawSize, true),
+      });
+    }
+  };
+
+  const blit = (art, ox, oy) => {
+    ctx.drawImage(art.image, art.left + ox, art.top + oy, art.image.width / dpr, art.image.height / dpr);
+  };
+
+  const nearest = () => {
+    let best = -1;
+    let bestD = Infinity;
+    glyphs.forEach((glyph, i) => {
+      const x1 = glyph.box.x1 + glyph.offset.x;
+      const x2 = glyph.box.x2 + glyph.offset.x;
+      const y1 = glyph.box.y1 + glyph.offset.y;
+      const y2 = glyph.box.y2 + glyph.offset.y;
+      const dx = pointer.x < x1 ? x1 - pointer.x : pointer.x > x2 ? pointer.x - x2 : 0;
+      const dy = pointer.y < y1 ? y1 - pointer.y : pointer.y > y2 ? pointer.y - y2 : 0;
+      const d = Math.hypot(dx, dy);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    return bestD < 36 ? best : -1;
+  };
+
+  const draw = () => {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    const hot = pointer.on ? nearest() : -1;
+    glyphs.forEach((glyph, i) => {
+      const aim = !reduce && i === hot ? 1 : 0;
+      glyph.outline += (aim - glyph.outline) * (reduce ? 1 : 0.22);
+      if (!reduce && drag !== i) {
+        glyph.velocity.x += (0 - glyph.offset.x) * 0.16;
+        glyph.velocity.y += (0 - glyph.offset.y) * 0.16;
+        glyph.velocity.x *= 0.72;
+        glyph.velocity.y *= 0.72;
+        glyph.offset.x += glyph.velocity.x;
+        glyph.offset.y += glyph.velocity.y;
+      }
+      ctx.globalAlpha = 1 - glyph.outline;
+      blit(glyph.fill, glyph.offset.x, glyph.offset.y);
+      if (glyph.outline > 0.01) {
+        ctx.globalAlpha = glyph.outline;
+        blit(glyph.dash, glyph.offset.x, glyph.offset.y);
+      }
+    });
+    ctx.globalAlpha = 1;
+
+    const active = drag >= 0 ? drag : hot;
+    if (active >= 0 && !reduce) {
+      const glyph = glyphs[active];
+      const pad = 10;
+      const tx = glyph.box.x1 + glyph.offset.x - pad;
+      const ty = glyph.box.y1 + glyph.offset.y - pad;
+      const tw = glyph.box.x2 - glyph.box.x1 + pad * 2;
+      const th = glyph.box.y2 - glyph.box.y1 + pad * 2;
+      frame.x += (tx - frame.x) * (frame.a < 0.05 ? 1 : 0.28);
+      frame.y += (ty - frame.y) * (frame.a < 0.05 ? 1 : 0.28);
+      frame.w += (tw - frame.w) * (frame.a < 0.05 ? 1 : 0.28);
+      frame.h += (th - frame.h) * (frame.a < 0.05 ? 1 : 0.28);
+      frame.a += (1 - frame.a) * 0.2;
+      frame.label = glyph.char;
+      frame.size = `${Math.round(glyph.box.x2 - glyph.box.x1)} × ${Math.round(glyph.box.y2 - glyph.box.y1)}`;
+    } else {
+      frame.a += (0 - frame.a) * 0.18;
+    }
+
+    if (frame.a > 0.03) {
+      ctx.save();
+      ctx.globalAlpha = frame.a;
+      ctx.strokeStyle = "#fff";
+      ctx.fillStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(frame.x + 0.5, frame.y + 0.5, frame.w, frame.h);
+      const handle = 4;
+      const marks = [
+        [frame.x, frame.y],
+        [frame.x + frame.w, frame.y],
+        [frame.x, frame.y + frame.h],
+        [frame.x + frame.w, frame.y + frame.h],
+        [frame.x + frame.w / 2, frame.y],
+        [frame.x + frame.w / 2, frame.y + frame.h],
+        [frame.x, frame.y + frame.h / 2],
+        [frame.x + frame.w, frame.y + frame.h / 2],
+      ];
+      marks.forEach(([x, y]) => {
+        ctx.fillRect(x - handle / 2, y - handle / 2, handle, handle);
+      });
+      ctx.font = "12px ui-monospace, SFMono-Regular, monospace";
+      ctx.letterSpacing = "0.04em";
+      ctx.fillStyle = "#fff";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(frame.label, frame.x, frame.y - 8);
+      const letterW = ctx.measureText(frame.label).width;
+      ctx.globalAlpha = frame.a * 0.72;
+      ctx.fillText(frame.size || "", frame.x + letterW + 14, frame.y - 8);
+      const now = performance.now() / 1000;
+      ctx.fillStyle = "#fff";
+      for (let k = 0; k < 8; k++) {
+        const life = (now * 0.7 + k * 0.17) % 1;
+        if (life > 0.72) continue;
+        const edge = k % 4;
+        const along = (k * 0.37) % 1;
+        let sx = frame.x;
+        let sy = frame.y;
+        if (edge === 0) {
+          sx += frame.w * along;
+          sy -= 8 + (k % 3) * 4;
+        } else if (edge === 1) {
+          sx += frame.w + 8 + (k % 3) * 4;
+          sy += frame.h * along;
+        } else if (edge === 2) {
+          sx += frame.w * (1 - along);
+          sy += frame.h + 8;
+        } else {
+          sx -= 8 + (k % 3) * 4;
+          sy += frame.h * (1 - along);
+        }
+        const s = k % 3 === 0 ? 3 : 2;
+        ctx.globalAlpha = frame.a * (life < 0.08 ? 0.4 : 0.9);
+        ctx.fillRect(sx, sy, s, s);
+      }
+      ctx.restore();
+    }
+  };
+
+  const bodies = [];
+  let bodyTime = performance.now();
+  let gust = { x: -9999, y: -9999, t: 0, segs: [] };
+
+  const placeBody = (body) => {
+    body.el.style.left = `${body.x}px`;
+    body.el.style.top = `${body.y}px`;
+    body.el.style.transform = `translate(-50%, -50%) rotate(${body.rot}deg)`;
+  };
+
+  const stepBodies = (now) => {
+    const dt = Math.min(0.032, (now - bodyTime) / 1000);
+    bodyTime = now;
+    if (!bodies.length || dt <= 0) return;
+    const ground = host.clientHeight - 8;
+    const width = host.clientWidth;
+    const footer = host.closest(".footer");
+    const inset = footer ? parseFloat(getComputedStyle(footer).paddingLeft) || 20 : 20;
+    const segs = gust.segs.splice(0, gust.segs.length);
+    bodies.forEach((body) => {
+      if (!reduce) {
+        segs.forEach((seg) => {
+          const speed = Math.hypot(seg.vx, seg.vy);
+          if (speed < 140) return;
+          const sx = seg.x1 - seg.x0;
+          const sy = seg.y1 - seg.y0;
+          const len2 = sx * sx + sy * sy || 1;
+          let t = ((body.x - seg.x0) * sx + (body.y - seg.y0) * sy) / len2;
+          t = Math.max(0, Math.min(1, t));
+          const dist = Math.hypot(body.x - (seg.x0 + sx * t), body.y - (seg.y0 + sy * t));
+          const reach = Math.max(body.w, body.h) * 0.9 + 48;
+          if (dist >= reach) return;
+          const influence = (1 - dist / reach) ** 1.2;
+          body.vx += seg.vx * 1.15 * influence;
+          body.vy += seg.vy * 0.85 * influence - 420 * influence;
+          body.vr += seg.vx * 0.5 * influence;
+          body.rest = false;
+        });
+      }
+      if (body.rest) return;
+      body.vy += 2100 * dt;
+      body.vx *= Math.exp(-0.35 * dt);
+      body.x += body.vx * dt;
+      body.y += body.vy * dt;
+      body.rot += body.vr * dt;
+      body.vr *= Math.exp(-0.7 * dt);
+      const halfW = body.w / 2;
+      const halfH = body.h / 2;
+      if (body.x < inset + halfW) {
+        body.x = inset + halfW;
+        body.vx = Math.abs(body.vx) * 0.4;
+      } else if (body.x > width - halfW - 8) {
+        body.x = width - halfW - 8;
+        body.vx = -Math.abs(body.vx) * 0.4;
+      }
+      if (body.y + halfH >= ground) {
+        body.y = ground - halfH;
+        if (Math.abs(body.vy) < 90) {
+          body.vy = 0;
+          body.vx *= 0.62;
+          body.vr *= 0.45;
+          if (Math.abs(body.vx) < 16 && Math.abs(body.vr) < 18) {
+            body.vx = 0;
+            body.vr = 0;
+            body.rest = true;
+          }
+        } else {
+          body.vy = -body.vy * 0.34;
+          body.vx *= 0.74;
+          body.vr += body.vx * 0.35;
+        }
+      }
+      placeBody(body);
+    });
+  };
+
+  const alive = () =>
+    pointer.on ||
+    drag >= 0 ||
+    frame.a > 0.02 ||
+    bodies.some((body) => !body.rest) ||
+    glyphs.some(
+      (glyph) =>
+        glyph.outline > 0.02 ||
+        Math.hypot(glyph.offset.x, glyph.offset.y) > 0.4 ||
+        Math.hypot(glyph.velocity.x, glyph.velocity.y) > 0.05
+    );
+
+  const loop = () => {
+    if (!canvas.isConnected) {
+      running = false;
+      return;
+    }
+    const now = performance.now();
+    stepBodies(now);
+    draw();
+    if (alive()) raf = requestAnimationFrame(loop);
+    else running = false;
+  };
+
+  const wake = () => {
+    if (running) return;
+    running = true;
+    raf = requestAnimationFrame(loop);
+  };
+
+  const burst = (glyph) => {
+    let layer = host.querySelector(".star-burst");
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.className = "star-burst";
+      host.appendChild(layer);
+    }
+    host.style.overflow = "visible";
+    const pops = [
+      { color: "#e4ef55", text: "  |\n /|\\\n< + >\n \\|/\n  |" },
+      { color: "#ff4d8d", text: "  /\\\n /  \\\n/ .. \\\n\\ -- /\n \\  /" },
+      { color: "#7ecbff", text: "   .\n  /|\\\n-< * >\n .'\n'" },
+      { color: "#ff8a3d", text: "vvvvv\n\\   /\n \\_/\n  |\n /|\\" },
+      { color: "#f7f7f7", text: "_(v)_\n((@))\n(_^_)\n  |\n /|\\" },
+      { color: "#c084fc", text: "* \\ | / *\n -- + --\n* / | \\ *" },
+      { color: "#5eead4", text: ".-^-.\n'| |'\n  |\n  '" },
+      { color: "#f5c542", text: "~ * /\n* \\ ~\n. ! .\n \\ /" },
+      { color: "#fb7185", text: ".-.\n(@)\n'-'\n |\n/ \\" },
+    ];
+    const index = Math.max(0, glyphs.indexOf(glyph));
+    const pop = pops[index % pops.length];
+    const hostBox = host.getBoundingClientRect();
+    const canvasBox = canvas.getBoundingClientRect();
+    const star = document.createElement("pre");
+    star.textContent = pop.text;
+    star.style.color = pop.color;
+    layer.appendChild(star);
+    const body = {
+      el: star,
+      x: canvasBox.left - hostBox.left + (glyph.box.x1 + glyph.box.x2) / 2 + glyph.offset.x + (Math.random() - 0.5) * 18,
+      y: canvasBox.top - hostBox.top + (glyph.box.y1 + glyph.box.y2) / 2 + glyph.offset.y,
+      w: star.offsetWidth || 48,
+      h: star.offsetHeight || 56,
+      vx: 0,
+      vy: 0,
+      rot: (Math.random() - 0.5) * 18,
+      vr: (Math.random() - 0.5) * 200,
+      rest: false,
+    };
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.15;
+    const speed = 500 + Math.random() * 280;
+    body.vx = Math.cos(angle) * speed;
+    body.vy = Math.sin(angle) * speed;
+    if (reduce) {
+      body.vx = 0;
+      body.vy = 0;
+      body.vr = 0;
+      body.rot = 0;
+      body.y = host.clientHeight - 8 - body.h / 2;
+      body.rest = true;
+    }
+    bodies.push(body);
+    placeBody(body);
+    wake();
+  };
+
+  host.addEventListener("pointermove", (event) => {
+    const box = host.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - (gust.t || now)) / 1000);
+    if (gust.t) {
+      const vx = (x - gust.x) / dt;
+      const vy = (y - gust.y) / dt;
+      gust.segs.push({ x0: gust.x, y0: gust.y, x1: x, y1: y, vx, vy });
+    }
+    gust.x = x;
+    gust.y = y;
+    gust.t = now;
+    if (bodies.length) wake();
+  });
+
+  const localPoint = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = event.clientX - rect.left;
+    pointer.y = event.clientY - rect.top;
+  };
+
+  canvas.addEventListener("pointerenter", (event) => {
+    pointer.on = true;
+    localPoint(event);
+    wake();
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    pointer.on = true;
+    localPoint(event);
+    if (drag >= 0) {
+      const glyph = glyphs[drag];
+      const nx = pointer.x - grab.x;
+      const ny = pointer.y - grab.y;
+      if (Math.hypot(nx - glyph.offset.x, ny - glyph.offset.y) > 2) moved = true;
+      glyph.offset.x = nx;
+      glyph.offset.y = ny;
+      glyph.velocity.x = 0;
+      glyph.velocity.y = 0;
+      canvas.classList.add("is-drag");
+    }
+    wake();
+  });
+  canvas.addEventListener("pointerleave", () => {
+    pointer.on = false;
+    wake();
+  });
+  canvas.addEventListener("pointerdown", (event) => {
+    pointer.on = true;
+    localPoint(event);
+    const hit = nearest();
+    if (hit < 0) return;
+    if (reduce) {
+      burst(glyphs[hit]);
+      return;
+    }
+    drag = hit;
+    moved = false;
+    grab.x = pointer.x - glyphs[hit].offset.x;
+    grab.y = pointer.y - glyphs[hit].offset.y;
+    try {
+      canvas.setPointerCapture(event.pointerId);
+    } catch {
+      /* synthetic clicks have no pointer capture */
+    }
+    wake();
+  });
+  const release = () => {
+    if (drag >= 0 && !moved && !reduce) {
+      glyphs[drag].velocity.y = -9;
+      if (glyphs[drag - 1]) glyphs[drag - 1].velocity.y = -4;
+      if (glyphs[drag + 1]) glyphs[drag + 1].velocity.y = -4;
+      burst(glyphs[drag]);
+    }
+    drag = -1;
+    canvas.classList.remove("is-drag");
+    wake();
+  };
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
+
+  const start = () => {
+    layout();
+    draw();
+  };
+  if (document.fonts?.ready) document.fonts.ready.then(start);
+  else start();
+  let lastW = 0;
+  const observer = new ResizeObserver(() => {
+    const w = host.clientWidth;
+    if (Math.abs(w - lastW) < 1) return;
+    lastW = w;
+    layout();
+    draw();
+  });
+  observer.observe(host);
 }
 
 function bindPolaroid() {
@@ -773,6 +1380,30 @@ function bindGate() {
 
 let caseGrowRaf = 0;
 let caseGrowBound = false;
+
+function bindAboutMarks() {
+  const marks = [...document.querySelectorAll(".about-mark")];
+  if (!marks.length) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) {
+    marks.forEach((el) => el.classList.add("is-on"));
+    return;
+  }
+  const seen = new Set();
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting || seen.has(entry.target)) return;
+        seen.add(entry.target);
+        const el = entry.target;
+        el.classList.add("is-on");
+        io.unobserve(el);
+      });
+    },
+    { threshold: 0.7, rootMargin: "0px 0px -6% 0px" }
+  );
+  marks.forEach((el) => io.observe(el));
+}
 
 function bindVision() {
   const title = document.querySelector(".about-title h2");
@@ -917,7 +1548,9 @@ function bindHome() {
   bindTalk();
   bindToc();
   bindPolaroid();
+  bindTechText();
   bindVision();
+  bindAboutMarks();
   bindCaseGrow();
 }
 
@@ -1027,24 +1660,41 @@ function bindCursor() {
   let rx = x;
   let ry = y;
   let hovering = false;
+  let talk = false;
+  let pillMix = 0;
   window.addEventListener("mousemove", (e) => {
     x = e.clientX;
     y = e.clientY;
     hovering = Boolean(e.target?.closest?.("a, button, .case-card, .toc-row, .polaroid, .zoom-shot"));
+    talk = Boolean(e.target?.closest?.(".talk"));
+  });
+  window.addEventListener("mouseout", (e) => {
+    if (!e.relatedTarget) talk = false;
   });
   const loop = () => {
     const dot = document.querySelector(".cursor-dot");
     const ring = document.querySelector(".cursor-ring");
+    const pill = document.querySelector(".cursor-pill");
     dx += (x - dx) * 0.42;
     dy += (y - dy) * 0.42;
     rx += (x - rx) * 0.15;
     ry += (y - ry) * 0.15;
+    const under = document.elementFromPoint(x, y);
+    talk = Boolean(under?.closest?.(".talk"));
+    pillMix += ((talk ? 1 : 0) - pillMix) * 0.22;
+    const mix = pillMix < 0.02 ? 0 : pillMix > 0.98 ? 1 : pillMix;
     if (dot) {
+      dot.style.opacity = String(1 - mix);
       dot.style.transform = `translate(${dx}px, ${dy}px) translate(-50%, -50%)`;
     }
     if (ring) {
+      ring.style.opacity = String(1 - mix);
       ring.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
-      ring.classList.toggle("is-hover", hovering);
+      ring.classList.toggle("is-hover", hovering && mix < 0.5);
+    }
+    if (pill) {
+      pill.style.opacity = String(mix);
+      pill.style.transform = `translate(${dx}px, ${dy}px) translate(-50%, -50%) scale(${0.45 + mix * 0.55})`;
     }
     requestAnimationFrame(loop);
   };
@@ -1153,6 +1803,7 @@ function scrollToHash() {
 
 function render(options = {}) {
   window.cancelAnimationFrame(talkRaf);
+  talkAlignObserver?.disconnect();
   window.cancelAnimationFrame(tocRaf);
   window.clearInterval(tocFlash);
   window.clearTimeout(talkTimer);
@@ -1167,7 +1818,7 @@ function render(options = {}) {
   const y = options.keepScroll ? window.scrollY : 0;
   const current = route();
   root.innerHTML =
-    `<div class="cursor cursor-dot"></div><div class="cursor cursor-ring"></div>` +
+    `<div class="cursor cursor-dot"></div><div class="cursor cursor-ring"></div><div class="cursor cursor-pill" aria-hidden="true"><span>START</span><i>+</i></div>` +
     (current.name === "project" ? projectMarkup(current.slug) : homeMarkup());
   setLang(lang);
   bindCursor();
