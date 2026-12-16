@@ -99,6 +99,35 @@ ul {
   height: 54px;
 }
 
+.cursor-pill {
+  z-index: 83;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px 11px 20px;
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.cursor-pill i {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid #111;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1;
+}
+
 .loader {
   position: fixed;
   inset: 0;
@@ -317,11 +346,46 @@ ul {
 }
 
 .polaroid-sign {
+  display: block;
   right: 12%;
   bottom: 10.5%;
   width: 42%;
   height: auto;
+  aspect-ratio: 781 / 168;
   z-index: 3;
+  overflow: visible;
+}
+
+.sign-pen {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 28;
+}
+
+.sign-pen path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.polaroid.is-signing .sign-pen path {
+  animation: sign-write var(--dur, 720ms) cubic-bezier(0.33, 0, 0.2, 1) var(--delay, 0ms) forwards;
+}
+
+@keyframes sign-write {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (hover: none) {
+  .sign-pen path {
+    stroke-dashoffset: 0;
+  }
 }
 
 .polaroid.is-nudge {
@@ -415,6 +479,12 @@ ul {
 
   .polaroid-shot {
     filter: none;
+  }
+
+  .sign-pen path,
+  .polaroid.is-signing .sign-pen path {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 
   .case-media-grow {
@@ -519,13 +589,10 @@ ul {
 .talk-arcs path {
   fill: none;
   stroke: rgba(255, 255, 255, 0.72);
-  stroke-width: 1.7;
+  stroke-width: 2.8;
   stroke-linecap: round;
   opacity: 0;
   transform-origin: center;
-  transition:
-    opacity 0.45s ease,
-    stroke-width 0.45s ease;
 }
 
 .talk-arcs path:nth-child(3) {
@@ -539,17 +606,6 @@ ul {
 .talk-arcs--right {
   right: 4vw;
   transform: translateY(-50%) scaleX(-1);
-}
-
-.talk.is-arc-left .talk-arcs--left path,
-.talk.is-arc-right .talk-arcs--right path {
-  opacity: 0.78;
-}
-
-.talk.is-arc-left .talk-arcs--left path:nth-child(3),
-.talk.is-arc-right .talk-arcs--right path:nth-child(3) {
-  opacity: 1;
-  stroke-width: 2;
 }
 
 .talk-start {
@@ -581,6 +637,12 @@ ul {
   font-style: normal;
   font-size: 15px;
   line-height: 1;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 861px) {
+  .talk-start {
+    display: none;
+  }
 }
 
 .toc,
@@ -1097,7 +1159,7 @@ ul {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 24px 48px;
-  color: #444;
+  color: rgb(68 68 68 / 60%);
   line-height: 1.7;
   margin-bottom: 72px;
 }
@@ -1106,6 +1168,27 @@ ul {
   display: grid;
   gap: 14px;
   align-content: start;
+}
+
+.about-mark {
+  color: #444;
+  background-image: linear-gradient(#111, #111);
+  background-repeat: no-repeat;
+  background-position: left calc(100% - 1px);
+  background-size: 0 1px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms);
+}
+
+.about-mark.is-on {
+  background-size: 100% 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-mark.is-on {
+    transition: none;
+  }
 }
 
 .about-cols {
@@ -1251,14 +1334,51 @@ ul {
   color: #000;
 }
 
+.footer.is-in .footer-giant,
+.footer.is-in .footer-giant .footer-line {
+  overflow: visible;
+}
+
+.tech-text {
+  display: block;
+  width: 100%;
+  height: 1.35em;
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+}
+
 .footer-giant {
+  position: relative;
   font-family: var(--font-display);
-  font-size: clamp(48px, 11vw, 160px);
+  font-size: clamp(72px, 18vw, 420px);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.05em;
-  margin: 48px -4vw -12px;
+  margin: 28px 0 0;
+  margin-left: -4vw;
+  width: calc(100% + 4vw);
   white-space: nowrap;
+}
+
+.star-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.star-burst pre {
+  position: absolute;
+  margin: 0;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: 0;
+  white-space: pre;
+  pointer-events: none;
 }
 
 .project-page {
