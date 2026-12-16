@@ -17,7 +17,7 @@ export const intro = {
   sign: "/signature.png",
   caption: "Tina CEN",
   lead: ["探索AI与HCI的边界", "把商业逻辑和用户体验转化为有温度的设计"],
-  experience: "现任职淘宝闪购，曾实习于微信支付与欧诗漫，参与亿级产品的体验落地。",
+  experience: "曾实习与淘宝闪购，微信支付与欧诗漫，参与亿级产品的体验落地。",
   marks: ["淘宝闪购", "微信支付", "欧诗漫"],
 };
 
@@ -96,7 +96,7 @@ export const contents = [
 ];
 
 export const about = {
-  lead: "把策略、情绪和人工智能放在同一张工作台上——做能被用起来的产品，也做能被记住的视觉。",
+  lead: "思考用户体验、关注设计细节\n——做能被用起来的产品，也做能被记住的视觉",
   body: [
     [
       "视觉传达背景×交互体验设计，探索AIGC与人机交互的边界，致力于将商业逻辑与用户情感转化为有温度的设计。",
@@ -379,6 +379,9 @@ export const ui = {
     xhs: "小红书",
     wechat: "微信",
     lang: "语言",
+    theme: "主题",
+    themeLight: "明",
+    themeDark: "暗",
   },
   en: {
     work: "Work",
@@ -403,6 +406,9 @@ export const ui = {
     xhs: "Xiaohongshu",
     wechat: "WeChat",
     lang: "Language",
+    theme: "Theme",
+    themeLight: "Lt",
+    themeDark: "Dk",
   },
 };
 

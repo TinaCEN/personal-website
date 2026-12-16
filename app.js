@@ -1,4 +1,4 @@
-import { about, contents, en, filters, intro, profile, projects, ui } from "./data.js?v=50";
+import { about, contents, en, filters, intro, profile, projects, ui } from "./data.js?v=53";
 import { signPaths } from "./signature-draw.js?v=1";
 
 const root = document.getElementById("root");
@@ -6,12 +6,16 @@ const TALK_PHRASES = ["Builder", "Designer", "Creator", "Developer", "Thinking",
 const TALK_POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const TALK_SLOTS = Math.max(...TALK_PHRASES.map((phrase) => phrase.length));
 const LANG_KEY = "cen-lang";
+const THEME_KEY = "cen-theme";
 
 let lang = "zh";
+let theme = "dark";
 try {
   lang = localStorage.getItem(LANG_KEY) === "en" ? "en" : "zh";
+  theme = localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
 } catch {
   lang = "zh";
+  theme = "dark";
 }
 
 let filter = "all";
@@ -61,6 +65,16 @@ function setLang(next) {
   document.documentElement.lang = isEn() ? "en" : "zh-CN";
 }
 
+function setTheme(next) {
+  theme = next === "light" ? "light" : "dark";
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    /* ignore */
+  }
+  document.documentElement.dataset.theme = theme;
+}
+
 function localized(item) {
   const extra = isEn() ? en.projects[item.slug] : null;
   const heading = extra?.title || (isEn() ? item.titleEn : item.title);
@@ -83,7 +97,6 @@ function aboutCopy() {
 
 const ABOUT_MARKS = [
   "视觉传达背景×交互体验设计",
-  "交互设计硕士（QS50）",
   "普通话、粤语和英语",
   "阿里巴巴淘宝闪购",
   "APPLE「好点子」",
@@ -96,6 +109,16 @@ const ABOUT_MARKS = [
   "中美",
 ];
 
+const ABOUT_LOGOS = {
+  中国美术学院: { src: "/schools/caa.png?v=2", crop: "caa" },
+  香港理工大学: { src: "/schools/polyu.png?v=1", crop: "polyu" },
+  阿里巴巴淘宝闪购: { src: "/brands/taobao.png?v=1", brand: "taobao" },
+  腾讯微信支付: { src: "/brands/wechat-pay.png?v=1" },
+  国民品牌欧诗漫: { src: "/brands/osm.png?v=1", brand: "osm" },
+  香港科学院: { src: "/brands/hkstp.png?v=1", crop: "hkstp" },
+  "APPLE「好点子」": { src: "/brands/apple.png?v=1" },
+};
+
 function markAbout(text) {
   const ranges = [];
   ABOUT_MARKS.forEach((phrase) => {
@@ -104,7 +127,7 @@ function markAbout(text) {
       const at = text.indexOf(phrase, from);
       if (at < 0) break;
       const end = at + phrase.length;
-      if (!ranges.some((range) => at < range.end && end > range.start)) ranges.push({ start: at, end });
+      if (!ranges.some((range) => at < range.end && end > range.start)) ranges.push({ start: at, end, phrase });
       from = end;
     }
   });
@@ -113,7 +136,15 @@ function markAbout(text) {
   let cursor = 0;
   ranges.forEach((range) => {
     html += escapeHtml(text.slice(cursor, range.start));
-    html += `<span class="about-mark" style="--d:${markAbout.n * 50}ms">${escapeHtml(text.slice(range.start, range.end))}</span>`;
+    const logo = ABOUT_LOGOS[range.phrase];
+    const card = logo
+      ? `<span class="about-school-card"${logo.crop ? ` data-school="${logo.crop}"` : ` data-logo="brand"${logo.brand ? ` data-brand="${logo.brand}"` : ""}`}>${
+          logo.crop
+            ? `<span class="logo-crop"><img src="${logo.src}" alt="" /></span>`
+            : `<img src="${logo.src}" alt="" />`
+        }</span>`
+      : "";
+    html += `<span class="about-mark${logo ? " about-school" : ""}" style="--d:${markAbout.n * 50}ms">${escapeHtml(range.phrase)}${card}</span>`;
     markAbout.n += 1;
     cursor = range.end;
   });
@@ -144,10 +175,25 @@ function navMarkup(solid) {
           <a href="#/contact">${copy.contact}</a>
         </div>
       </nav>
-      <div class="nav-lang" role="group" aria-label="${copy.lang}">
-        <button type="button" data-lang="zh" class="${isEn() ? "" : "is-on"}" aria-pressed="${isEn() ? "false" : "true"}">中</button>
-        <span aria-hidden="true">/</span>
-        <button type="button" data-lang="en" class="${isEn() ? "is-on" : ""}" aria-pressed="${isEn() ? "true" : "false"}">EN</button>
+      <div class="nav-tools">
+        <div class="nav-lang" role="group" aria-label="${copy.lang}">
+          <button type="button" data-lang="zh" class="${isEn() ? "" : "is-on"}" aria-pressed="${isEn() ? "false" : "true"}">中</button>
+          <span aria-hidden="true">/</span>
+          <button type="button" data-lang="en" class="${isEn() ? "is-on" : ""}" aria-pressed="${isEn() ? "true" : "false"}">EN</button>
+        </div>
+        <div class="nav-theme" role="group" aria-label="${copy.theme}">
+          <button type="button" data-theme="light" class="${theme === "light" ? "is-on" : ""}" aria-pressed="${theme === "light" ? "true" : "false"}" aria-label="${copy.themeLight}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.5" />
+              <path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button type="button" data-theme="dark" class="${theme === "dark" ? "is-on" : ""}" aria-pressed="${theme === "dark" ? "true" : "false"}" aria-label="${copy.themeDark}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15.6 3.2a7.6 7.6 0 1 0 5.2 13.2A6.4 6.4 0 0 1 15.6 3.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
   `;
@@ -218,7 +264,7 @@ function footerMarkup() {
           )}
         </div>
       </div>
-      <p class="footer-giant">${reveal(`<canvas class="tech-text" data-text="Cen Sitian" role="img" aria-label="Cen Sitian"></canvas>`, 360)}</p>
+      <p class="footer-giant">${reveal(`<canvas class="tech-text" data-text="CEN Sitian" role="img" aria-label="CEN Sitian"></canvas>`, 360)}</p>
     </footer>
   `;
 }
@@ -856,11 +902,13 @@ function bindTechText() {
     const c = image.getContext("2d");
     c.setTransform(dpr, 0, 0, dpr, -left * dpr, -top * dpr);
     applyFont(c, size);
+    const light = document.documentElement.dataset.theme === "light";
+    const color = light ? 17 : 255;
     if (stroke) {
       c.lineJoin = "round";
       c.lineCap = "butt";
       c.lineWidth = 3.2;
-      c.strokeStyle = "#fff";
+      c.strokeStyle = light ? "#111" : "#fff";
       c.setLineDash([5, 3.5]);
       c.strokeText(char, x, baseline);
       c.setLineDash([]);
@@ -871,14 +919,14 @@ function bindTechText() {
       const pixels = c.getImageData(0, 0, image.width, image.height);
       const data = pixels.data;
       for (let i = 0; i < data.length; i += 4) {
-        data[i] = 255;
-        data[i + 1] = 255;
-        data[i + 2] = 255;
+        data[i] = color;
+        data[i + 1] = color;
+        data[i + 2] = color;
         data[i + 3] = data[i + 3] > 48 ? 255 : 0;
       }
       c.putImageData(pixels, 0, 0);
     } else {
-      c.fillStyle = "#fff";
+      c.fillStyle = light ? "#111" : "#fff";
       c.fillText(char, x, baseline);
     }
     return { image, left, top };
@@ -907,6 +955,7 @@ function bindTechText() {
     canvas.style.height = `${cssH}px`;
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
+    applyFont(ctx, drawSize);
     const shift = (full.actualBoundingBoxLeft || 0) + gutter;
     const baseline = head + ascent;
     const prev = glyphs;
@@ -1004,10 +1053,11 @@ function bindTechText() {
     }
 
     if (frame.a > 0.03) {
+      const frameInk = document.documentElement.dataset.theme === "light" ? "#111" : "#fff";
       ctx.save();
       ctx.globalAlpha = frame.a;
-      ctx.strokeStyle = "#fff";
-      ctx.fillStyle = "#fff";
+      ctx.strokeStyle = frameInk;
+      ctx.fillStyle = frameInk;
       ctx.lineWidth = 1;
       ctx.strokeRect(frame.x + 0.5, frame.y + 0.5, frame.w, frame.h);
       const handle = 4;
@@ -1026,14 +1076,14 @@ function bindTechText() {
       });
       ctx.font = "12px ui-monospace, SFMono-Regular, monospace";
       ctx.letterSpacing = "0.04em";
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = frameInk;
       ctx.textBaseline = "bottom";
       ctx.fillText(frame.label, frame.x, frame.y - 8);
       const letterW = ctx.measureText(frame.label).width;
       ctx.globalAlpha = frame.a * 0.72;
       ctx.fillText(frame.size || "", frame.x + letterW + 14, frame.y - 8);
       const now = performance.now() / 1000;
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = frameInk;
       for (let k = 0; k < 8; k++) {
         const life = (now * 0.7 + k * 0.17) % 1;
         if (life > 0.72) continue;
@@ -1385,24 +1435,44 @@ function bindAboutMarks() {
   const marks = [...document.querySelectorAll(".about-mark")];
   if (!marks.length) return;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce) {
-    marks.forEach((el) => el.classList.add("is-on"));
-    return;
+  if (reduce) marks.forEach((el) => el.classList.add("is-on"));
+  else {
+    const seen = new Set();
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting || seen.has(entry.target)) return;
+          seen.add(entry.target);
+          entry.target.classList.add("is-on");
+          io.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.7, rootMargin: "0px 0px -6% 0px" }
+    );
+    marks.forEach((el) => io.observe(el));
   }
-  const seen = new Set();
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting || seen.has(entry.target)) return;
-        seen.add(entry.target);
-        const el = entry.target;
-        el.classList.add("is-on");
-        io.unobserve(el);
-      });
-    },
-    { threshold: 0.7, rootMargin: "0px 0px -6% 0px" }
-  );
-  marks.forEach((el) => io.observe(el));
+
+  const placeSchoolCards = () => {
+    document.querySelectorAll(".about-school").forEach((mark) => {
+      const card = mark.querySelector(".about-school-card");
+      if (!card) return;
+      card.style.left = "0px";
+      const rects = [...mark.getClientRects()];
+      if (!rects.length) return;
+      const origin = rects[0];
+      card.style.top = `${Math.round(origin.bottom - origin.top + 8)}px`;
+      const width = card.offsetWidth || 188;
+      const overflow = origin.left + width - (window.innerWidth - 16);
+      card.style.left = overflow > 0 ? `${Math.round(-overflow)}px` : "0px";
+    });
+  };
+  if (bindAboutMarks.place) window.removeEventListener("resize", bindAboutMarks.place);
+  bindAboutMarks.place = placeSchoolCards;
+  window.addEventListener("resize", placeSchoolCards);
+  document.querySelectorAll(".about-school-card img").forEach((img) => {
+    if (!img.complete) img.addEventListener("load", placeSchoolCards, { once: true });
+  });
+  placeSchoolCards();
 }
 
 function bindVision() {
@@ -1586,6 +1656,17 @@ function bindLang() {
       const next = btn.getAttribute("data-lang");
       if (!next || next === lang) return;
       setLang(next);
+      render({ keepScroll: true });
+    });
+  });
+}
+
+function bindTheme() {
+  document.querySelectorAll(".nav-theme [data-theme]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.getAttribute("data-theme");
+      if (!next || next === theme) return;
+      setTheme(next);
       render({ keepScroll: true });
     });
   });
@@ -1821,9 +1902,11 @@ function render(options = {}) {
     `<div class="cursor cursor-dot"></div><div class="cursor cursor-ring"></div><div class="cursor cursor-pill" aria-hidden="true"><span>START</span><i>+</i></div>` +
     (current.name === "project" ? projectMarkup(current.slug) : homeMarkup());
   setLang(lang);
+  setTheme(theme);
   bindCursor();
   bindNav();
   bindLang();
+  bindTheme();
   bindToTop();
   bindGate();
   bindFooter();

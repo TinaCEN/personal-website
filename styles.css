@@ -225,21 +225,27 @@ ul {
 
 .nav-wordmark,
 .nav-links,
-.nav-lang {
+.nav-tools {
   mix-blend-mode: difference;
 }
 
 .nav.is-solid .nav-wordmark,
 .nav.is-solid .nav-links,
-.nav.is-solid .nav-lang {
+.nav.is-solid .nav-tools {
   mix-blend-mode: normal;
+}
+
+.nav-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: 22px;
 }
 
 .nav-lang {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-left: 22px;
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -257,6 +263,32 @@ ul {
 .nav-lang button.is-on,
 .nav-lang button:hover,
 .nav-lang button:focus-visible {
+  opacity: 1;
+}
+
+.nav-theme {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-theme button {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  opacity: 0.38;
+}
+
+.nav-theme svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.nav-theme button.is-on,
+.nav-theme button:hover,
+.nav-theme button:focus-visible {
   opacity: 1;
 }
 
@@ -1148,6 +1180,7 @@ ul {
 
 .about-lead {
   max-width: 24em;
+  white-space: pre-line;
   font-size: clamp(26px, 3.2vw, 40px);
   font-weight: 500;
   line-height: 1.3;
@@ -1185,9 +1218,108 @@ ul {
   background-size: 100% 1px;
 }
 
+.about-school {
+  position: relative;
+}
+
+.about-school-card {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: calc(100% + 8px);
+  width: min(156px, 64vw);
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition:
+    opacity 0.28s ease,
+    transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.about-school-card .logo-crop {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+}
+
+.about-school-card[data-school="caa"] .logo-crop {
+  aspect-ratio: 571 / 118;
+}
+
+.about-school-card[data-school="polyu"] .logo-crop {
+  aspect-ratio: 633 / 122;
+}
+
+.about-school-card[data-school="hkstp"] .logo-crop {
+  aspect-ratio: 1528 / 524;
+}
+
+.about-school-card img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+.about-school-card[data-school="caa"] img {
+  width: 140.1%;
+  height: 255.1%;
+  left: -14.71%;
+  top: -70.34%;
+}
+
+.about-school-card[data-school="polyu"] img {
+  width: 104.9%;
+  height: 136.07%;
+  left: -2.21%;
+  top: -19.67%;
+}
+
+.about-school-card[data-school="hkstp"] img {
+  width: 133.1%;
+  height: 198.1%;
+  left: -16.75%;
+  top: -48.85%;
+}
+
+.about-school-card[data-brand="taobao"] {
+  width: min(77px, 28vw);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.about-school-card[data-brand="osm"] {
+  width: min(115px, 45vw);
+}
+
+.about-school-card[data-logo="brand"] img {
+  position: static;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+
+.about-school:hover .about-school-card,
+.about-school:focus-visible .about-school-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .about-mark.is-on {
+  .about-mark.is-on,
+  .about-school-card {
     transition: none;
+  }
+
+  .about-school-card {
+    transform: none;
   }
 }
 
@@ -1935,9 +2067,17 @@ body.is-lightbox .to-top {
   }
 
   .nav-lang {
-    margin-left: 12px;
     font-size: 11px;
     gap: 5px;
+  }
+
+  .nav-tools {
+    margin-left: 12px;
+    gap: 10px;
+  }
+
+  .nav-theme {
+    gap: 0;
   }
 
   .hero {
@@ -2085,4 +2225,116 @@ body.is-lightbox .to-top {
   .next-case strong {
     text-align: left;
   }
+}
+
+html[data-theme="light"] {
+  background: #f3f3f1;
+}
+
+html[data-theme="light"] body {
+  background: #f3f3f1;
+  color: #111;
+}
+
+html[data-theme="light"] .loader {
+  background: #f3f3f1;
+}
+
+html[data-theme="light"] .loader-bar {
+  background: #111;
+  color: #fff;
+}
+
+html[data-theme="light"] .hero {
+  background: #f3f3f1;
+  color: #111;
+}
+
+html[data-theme="light"] .hero-copy em.is-osmu:hover,
+html[data-theme="light"] .hero-copy em.is-osmu:focus-visible {
+  color: #111;
+  -webkit-text-fill-color: #111;
+  border-bottom-color: rgba(17, 17, 17, 0.42);
+}
+
+html[data-theme="light"] .talk {
+  background: #f7f7f5;
+  color: #111;
+}
+
+html[data-theme="light"] .talk-reel i {
+  color: #111;
+}
+
+html[data-theme="light"] .talk-reel i.is-dim {
+  color: #9a9a9a;
+}
+
+html[data-theme="light"] .talk-arcs path {
+  stroke: rgba(17, 17, 17, 0.78);
+}
+
+html[data-theme="light"] .talk-start,
+html[data-theme="light"] .cursor-pill {
+  background: #111;
+  color: #fff;
+}
+
+html[data-theme="light"] .talk-start i,
+html[data-theme="light"] .cursor-pill i {
+  border-color: #fff;
+}
+
+html[data-theme="light"] .footer {
+  background: #f3f3f1;
+  color: #111;
+}
+
+html[data-theme="light"] .footer-row {
+  color: #444;
+}
+
+html[data-theme="light"] .footer-mail .footer-line-inner {
+  border-bottom-color: #111;
+}
+
+html[data-theme="light"] .footer-icon {
+  border-color: #111;
+  color: #111;
+}
+
+html[data-theme="light"] .footer-icon:hover {
+  background: #111;
+  color: #fff;
+}
+
+html[data-theme="light"] .project-gate {
+  background: #f3f3f1;
+  color: #111;
+}
+
+html[data-theme="light"] .gate-form button {
+  border-color: #111;
+  background: #111;
+  color: #fff;
+}
+
+html[data-theme="light"] .gate-form button:hover {
+  background: transparent;
+  color: #111;
+}
+
+html[data-theme="light"] .nav {
+  color: #111;
+}
+
+html[data-theme="light"] .nav-wordmark,
+html[data-theme="light"] .nav-links,
+html[data-theme="light"] .nav-tools {
+  mix-blend-mode: normal;
+}
+
+html[data-theme="light"] .nav.is-solid {
+  background: rgba(243, 243, 241, 0.94);
+  box-shadow: 0 1px 0 #e4e4e2;
 }
