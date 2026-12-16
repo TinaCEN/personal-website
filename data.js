@@ -6,7 +6,6 @@ export const profile = {
   phone: "+86 152 1954 8467",
   email: "mountaincen@qq.com",
   wechat: "cstis666",
-  cargo: "cendesign.cargo.site",
   xhsId: "youshan666",
   xhs: "https://www.xiaohongshu.com/user/profile/5b63e9bff7e8b95dbec5c46d",
   linkedin: "https://www.linkedin.com/in/%E6%96%AF%E6%81%AC-%E5%B2%91-109b65385/",

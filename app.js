@@ -1,4 +1,5 @@
-import { about, contents, en, filters, intro, profile, projects, ui } from "./data.js?v=41";
+import { about, contents, en, filters, intro, profile, projects, ui } from "./data.js?v=42";
+import { signPaths } from "./signature-draw.js?v=1";
 
 const root = document.getElementById("root");
 const TALK_PHRASES = ["Builder", "Designer", "Creator", "Developer", "Thinking", "Let’s Talk"];
@@ -130,7 +131,6 @@ function footerMarkup() {
         <div>
           ${reveal(`<a href="tel:${profile.phone.replaceAll(" ", "")}">${profile.phone}</a>`, 180)}
           ${reveal(`${t().wechat} ${profile.wechat}`, 220)}
-          ${reveal(`<a href="https://${profile.cargo}" target="_blank" rel="noreferrer">${profile.cargo}</a>`, 260)}
         </div>
         <div>
           ${reveal(
@@ -222,6 +222,20 @@ function markNames(text, names) {
   return html;
 }
 
+function signatureMarkup() {
+  const pen = signPaths.map((d) => `<path d="${d}" />`).join("");
+  return `
+    <svg class="polaroid-sign" viewBox="0 0 781 168" role="img" aria-label="${escapeHtml(intro.caption)}">
+      <defs>
+        <mask id="tina-sign-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="781" height="168">
+          <g class="sign-pen">${pen}</g>
+        </mask>
+      </defs>
+      <image href="/signature.png" width="781" height="168" mask="url(#tina-sign-mask)" />
+    </svg>
+  `;
+}
+
 function homeMarkup() {
   const list = filter === "all" ? projects : projects.filter((item) => item.category === filter);
   const hero = introCopy();
@@ -236,7 +250,7 @@ function homeMarkup() {
               <img class="polaroid-shot" src="${intro.portrait}" alt="${escapeHtml(profile.name)}" />
             </div>
             <img class="polaroid-frame" src="${intro.frame}" alt="" />
-            <img class="polaroid-sign" src="${intro.sign}" alt="${intro.caption}" />
+            ${signatureMarkup()}
           </figure>
           <div class="hero-copy">
             <h1>${hero.lead.map((line) => escapeHtml(line)).join("<br>")}</h1>
@@ -663,6 +677,45 @@ function bindToc() {
 
 let polaroidBound = false;
 
+function playSignature(card) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const svg = card.querySelector(".polaroid-sign");
+  const paths = [...(svg?.querySelectorAll(".sign-pen path") || [])];
+  if (!svg || !paths.length) return;
+
+  if (!svg.dataset.measured) {
+    const meta = paths.map((path) => {
+      const len = path.getTotalLength();
+      const box = path.getBBox();
+      return { path, len, x: box.x, right: box.x + box.width };
+    });
+    if (meta.some((item) => !item.len)) return;
+    const minX = Math.min(...meta.map((item) => item.x));
+    const maxX = Math.max(...meta.map((item) => item.right));
+    const span = Math.max(1, maxX - minX);
+    meta.forEach((item) => {
+      const dur = Math.max(180, Math.min(1280, item.len * 0.92));
+      const delay = ((item.x - minX) / span) * 980;
+      item.path.dataset.len = String(item.len);
+      item.path.dataset.dur = `${Math.round(dur)}ms`;
+      item.path.dataset.delay = `${Math.round(delay)}ms`;
+    });
+    svg.dataset.measured = "1";
+  }
+
+  card.classList.remove("is-signing");
+  paths.forEach((path) => {
+    const len = `${path.dataset.len}px`;
+    path.style.strokeDasharray = len;
+    path.style.strokeDashoffset = len;
+    path.style.setProperty("--len", len);
+    path.style.setProperty("--dur", path.dataset.dur);
+    path.style.setProperty("--delay", path.dataset.delay);
+  });
+  void card.offsetWidth;
+  card.classList.add("is-signing");
+}
+
 function bindPolaroid() {
   const card = document.querySelector(".polaroid");
   if (card) {
@@ -670,6 +723,7 @@ function bindPolaroid() {
       card.classList.remove("is-nudge");
       void card.offsetWidth;
       card.classList.add("is-nudge");
+      playSignature(card);
     });
     card.addEventListener("animationend", (event) => {
       if (event.animationName === "polaroid-nudge") card.classList.remove("is-nudge");
